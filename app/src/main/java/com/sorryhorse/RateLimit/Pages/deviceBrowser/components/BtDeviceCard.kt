@@ -58,7 +58,7 @@ class BtDeviceCard(
                 "Extremely poor"
             }
         }
-        val bluetoothService = BluetoothService
+        val bluetoothService = BluetoothService.getInstance()
         if (bluetoothService.getDevice()?.address == device.address) {
             selected = true
             selectedIcon.visibility = VISIBLE
@@ -70,7 +70,7 @@ class BtDeviceCard(
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun connectToDevice(device: BluetoothDevice, context: Context) {
-        val bluetoothService = BluetoothService
+        val bluetoothService = BluetoothService.getInstance()
         bluetoothService.connectToDevice(device, context)
         selected = true
         selectedIcon.visibility = VISIBLE

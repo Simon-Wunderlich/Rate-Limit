@@ -1,14 +1,7 @@
 package com.sorryhorse.RateLimit.services
 
 import android.Manifest
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCallback
-import android.bluetooth.BluetoothGattCharacteristic
-import android.bluetooth.BluetoothGattDescriptor
-import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothProfile
+import android.bluetooth.*
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.content.Context
@@ -25,19 +18,31 @@ import androidx.annotation.RequiresPermission
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.sorryhorse.RateLimit.getActivity
-import java.util.UUID
+import java.util.*
 
-object BluetoothService {
-    private var scanResultCallback: ((ScanResult) ->Unit)? = null
+class BluetoothService {
+    private var scanResultCallback: ((ScanResult) -> Unit)? = null
     private var finishedCallback: (() -> Unit)? = null
     private var gattResultCallback: ((Int) -> Unit)? = null
-    private var caller : ActivityResultCaller? = null
+    private var caller: ActivityResultCaller? = null
     private var onPermissionGrantedAction: (() -> Unit)? = null
-    private var connectedDevice : BluetoothDevice? = null
-    private var results = mutableSetOf<ScanResult> ()
-    fun init(caller : ActivityResultCaller, context: Context) {
+    private var connectedDevice: BluetoothDevice? = null
+    private var results = mutableSetOf<ScanResult>()
+
+    companion object {
+
+        @Volatile
+        private var instance: BluetoothService? = null
+
+        fun getInstance() =
+            instance ?: synchronized(this) {
+                instance ?: BluetoothService().also { instance = it }
+            }
+    }
+
+    fun init(caller: ActivityResultCaller, context: Context) {
         this.caller = caller
-        onPermissionGrantedAction = {scan(context)}
+        onPermissionGrantedAction = { scan(context) }
     }
 
 
@@ -48,13 +53,12 @@ object BluetoothService {
             }
         }
 
-    fun checkAndRequestPermission(context : Context) : Boolean {
+    fun checkAndRequestPermission(context: Context): Boolean {
         val permissions = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         val missingPermissions = permissions.filter {
-                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (!missingPermissions.isEmpty())
-        {
+        if (!missingPermissions.isEmpty()) {
             permissionLauncher?.launch(missingPermissions.first())
             return false
         }
@@ -70,7 +74,7 @@ object BluetoothService {
         this.gattResultCallback = gattResultCallBack
     }
 
-    fun scan(context : Context) {
+    fun scan(context: Context) {
         // Checks for permissions
         // If all permissions are granted, continue
         // If at least 1 permission has not been granted, the function exits and will be called again once permission is accepted
@@ -122,7 +126,7 @@ object BluetoothService {
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    fun connectToDevice(device: BluetoothDevice, context : Context) {
+    fun connectToDevice(device: BluetoothDevice, context: Context) {
         device.connectGatt(context, false, gattCallback)
         connectedDevice = device
     }
@@ -137,6 +141,8 @@ object BluetoothService {
     }
 
     private val gattCallback = object : BluetoothGattCallback() {
+        var hr_value: Int = 0
+
         @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
@@ -172,9 +178,8 @@ object BluetoothService {
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray
         ) {
-            println(characteristic.value[1])
-            val value: Int = characteristic.value[1].toInt()
-            gattResultCallback?.invoke(value)
+            hr_value = characteristic.value[1].toInt()
+            gattResultCallback?.invoke(hr_value)
         }
 
         @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -207,5 +212,9 @@ object BluetoothService {
 
     fun getDevice(): BluetoothDevice? {
         return connectedDevice
+    }
+
+    fun getHeartRate(): Int {
+        return gattCallback.hr_value
     }
 }

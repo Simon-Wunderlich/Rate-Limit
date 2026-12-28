@@ -16,15 +16,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.sorryhorse.RateLimit.Pages.deviceBrowser.DeviceBrowser
 import com.sorryhorse.RateLimit.Pages.main.components.AppCard
 import com.sorryhorse.RateLimit.Pages.main.components.AppList
 import com.sorryhorse.RateLimit.Pages.main.components.DeviceCard
 import com.sorryhorse.RateLimit.R
 import com.sorryhorse.RateLimit.models.App
-import com.sorryhorse.RateLimit.services.AppService
-import com.sorryhorse.RateLimit.services.BluetoothService
-import com.sorryhorse.RateLimit.services.PreferencesController
+import com.sorryhorse.RateLimit.services.*
 import me.bastanfar.semicirclearcprogressbar.SemiCircleArcProgressBar
 
 class MainActivity : AppCompatActivity() {
@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val bluetoothService = BluetoothService
+        val bluetoothService = BluetoothService.getInstance()
         bluetoothService.init(this, this)
         bluetoothService.setGattCallback(::setHeartRate)
         bluetoothService.setScanCallbacks(::scanCallback, {})
@@ -52,11 +52,12 @@ class MainActivity : AppCompatActivity() {
         prefController.onThresholdChanged { value ->
             val thresholdButton = findViewById<TextView>(R.id.threshold)
             thresholdButton.text = "Threshold: $value"
+            WorkerDataBridge.getInstance().threshold = value
         }
 
         prefController.onDeviceChanged { value ->
             previousDevice = value
-            val bluetoothService = BluetoothService
+            val bluetoothService = BluetoothService.getInstance()
             bluetoothService.scan(this)
         }
 
@@ -64,6 +65,8 @@ class MainActivity : AppCompatActivity() {
             val appService = AppService(this@MainActivity)
             value.forEach { println(it) }
             updateAppList(appService.filter { value.contains(it.id) })
+            val workerDataBridge = WorkerDataBridge.getInstance()
+            workerDataBridge.apps = value
         }
 
         val deviceCard = findViewById<DeviceCard>(R.id.deviceCard)
@@ -98,12 +101,21 @@ class MainActivity : AppCompatActivity() {
             supportFragmentManager.setFragmentResultListener(
                 "blockedApps",
                 this
-            ) { requestKey, bundle ->
+            ) { _, bundle ->
                 val appList = bundle.getSerializable("apps") as? ArrayList<String>
                     ?: return@setFragmentResultListener
                 prefController.setAppSet(appList.toSet())
             }
         }
+
+        val appUsageService = AppUsageService(this)
+        appUsageService.requestPermission()
+
+        val appLauncher = AppLauncher(this)
+        appLauncher.requestPermission()
+
+        val workRequest = OneTimeWorkRequestBuilder<BlockService>().build()
+        WorkManager.getInstance(this).enqueue(workRequest)
     }
 
     fun updateAppList(apps: List<App>) {
@@ -121,14 +133,14 @@ class MainActivity : AppCompatActivity() {
     fun scanCallback(result: ScanResult) {
         if (result.device.address != previousDevice)
             return
-        val bluetoothService = BluetoothService
+        val bluetoothService = BluetoothService.getInstance()
         bluetoothService.connectToDevice(result.device, this)
         setDeviceCard()
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun setDeviceCard() {
-        val bluetoothService = BluetoothService
+        val bluetoothService = BluetoothService.getInstance()
         if (bluetoothService.getDevice() == null)
             return
         val deviceCard = findViewById<DeviceCard>(R.id.deviceCard)

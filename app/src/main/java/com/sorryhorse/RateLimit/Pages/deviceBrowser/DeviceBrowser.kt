@@ -7,23 +7,23 @@ import android.os.Bundle
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.ImageView
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import com.sorryhorse.RateLimit.R
-import androidx.activity.enableEdgeToEdge
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresPermission
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.lifecycleScope
 import com.sorryhorse.RateLimit.Pages.deviceBrowser.components.BtDeviceCard
+import com.sorryhorse.RateLimit.R
 import com.sorryhorse.RateLimit.services.BluetoothService
 import com.sorryhorse.RateLimit.services.PreferencesController
 
 class DeviceBrowser : ComponentActivity() {
     private val devices: HashMap<String, BluetoothDevice> = HashMap()
     private val HEARTRATE_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb"
-    private val bluetoothService = BluetoothService
+    private val bluetoothService = BluetoothService.getInstance()
 
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -78,12 +78,12 @@ class DeviceBrowser : ComponentActivity() {
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    fun createDeviceCard(device: BluetoothDevice, rssi : Int) {
+    fun createDeviceCard(device: BluetoothDevice, rssi: Int) {
         if (devices.contains(device.address))
             return
         val deviceCard = BtDeviceCard(this)
         if (device.name == null)
-            deviceCard.setData("Unknown", device,rssi,this)
+            deviceCard.setData("Unknown", device, rssi, this)
         else
             deviceCard.setData(device.name, device, rssi, this)
 
@@ -97,7 +97,7 @@ class DeviceBrowser : ComponentActivity() {
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    fun onScanComplete(){
+    fun onScanComplete() {
         println("DONE")
         val progress = findViewById<ProgressBar>(R.id.progress)
         progress.visibility = GONE
