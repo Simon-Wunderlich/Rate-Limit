@@ -3,12 +3,14 @@ package com.sorryhorse.RateLimit.Pages.main
 import android.Manifest
 import android.bluetooth.le.ScanResult
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -106,6 +108,11 @@ class MainActivity : AppCompatActivity() {
                     ?: return@setFragmentResultListener
                 prefController.setAppSet(appList.toSet())
             }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+                .launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
         val appUsageService = AppUsageService(this)

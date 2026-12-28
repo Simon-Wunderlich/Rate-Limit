@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HeartRateBlock</string>
+    <string name="app_name">Rate Limit</string>
     <string name="current_heart_rate">Current heart rate</string>
     <string name="edit_threshold">Edit threshold</string>
     <string name="blocked_apps">Blocked apps</string>

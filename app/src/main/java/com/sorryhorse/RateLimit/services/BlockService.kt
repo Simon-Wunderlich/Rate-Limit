@@ -83,7 +83,7 @@ class BlockService(private val context: Context, params: WorkerParameters) :
             }
             timer = 0
             return
-        } else {
+        } else if (timer < 100) {
             if (timer == 0) {
                 notificationManager.post_notif_progress(
                     "Under the threshold!",
