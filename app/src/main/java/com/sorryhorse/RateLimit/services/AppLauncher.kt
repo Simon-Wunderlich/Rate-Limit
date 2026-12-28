@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import com.sorryhorse.RateLimit.Pages.main.MainActivity
 
 class AppLauncher(private val context: Context) {
     fun checkPermissions(): Boolean {
@@ -25,9 +24,8 @@ class AppLauncher(private val context: Context) {
     fun launchApp() {
         if (!requestPermission())
             return
-        val lockIntent = Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        context.startActivity(lockIntent)
+        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+
+        context.startActivity(intent)
     }
 }
