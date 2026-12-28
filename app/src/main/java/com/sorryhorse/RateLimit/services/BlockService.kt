@@ -1,5 +1,6 @@
 package com.sorryhorse.RateLimit.services
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
@@ -21,6 +23,9 @@ class BlockService(private val context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
     private var last_known_package = ""
     private var timer = 60
+    private var notificationManager = NotificationManager(context)
+
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override suspend fun doWork(): Result {
         setForeground(createForegroundInfo())
         ContextCompat.registerReceiver(context, screenEventReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -64,15 +69,29 @@ class BlockService(private val context: Context, params: WorkerParameters) :
         }
     }
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     fun poll() {
         if (!screenEventReceiver.screen_on())
             return
         System.out.printf("Heart rate: %d, timer: %d, package: %s\n", getHeartRate(), timer, last_known_package)
+
+        notificationManager.setTimer(timer)
+
         if (getHeartRate() > WorkerDataBridge.getInstance().threshold) {
+            if (timer > 0) {
+                notificationManager.post_notif("Safe!", R.drawable.connected_icon)
+            }
             timer = 0
             return
-        } else
+        } else {
+            if (timer == 0) {
+                notificationManager.post_notif_progress(
+                    "Under the threshold!",
+                    R.drawable.connected_icon
+                )
+            }
             timer++
+        }
 
         if (timer > 60 && isBlocked()) {
             launchLockActivity()
